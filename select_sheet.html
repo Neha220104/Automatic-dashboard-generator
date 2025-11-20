@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Select Sheet</title>
+</head>
+<body>
+    <h1>Select a Sheet</h1>
+    <form action="{{ url_for('select_sheet') }}" method="post">
+        <input type="hidden" name="filename" value="{{ filename }}">
+        <select name="sheet">
+            {% for sheet in sheets %}
+            <option value="{{ sheet }}">{{ sheet }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Proceed</button>
+    </form>
+</body>
+</html>

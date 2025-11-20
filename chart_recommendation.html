@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chart Recommendation Assistant</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            max-width: 600px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        .chat-message {
+            margin-bottom: 15px;
+        }
+        .bot-message {
+            background-color: #e1e1e1;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .user-message {
+            background-color: #007bff;
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: right;
+        }
+        .input-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .input-box input {
+            width: 80%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        .input-box button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .input-box button:hover {
+            background-color: #0056b3;
+        }
+        .regenerate-btn {
+            margin-top: 20px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .regenerate-btn:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-message bot-message" id="botMessage">Hello! I can suggest the best charts for your data. Upload your data and I'll give you some recommendations!</div>
+    </div>
+    <div class="input-box">
+        <input type="file" id="fileInput" accept=".xlsx, .xls">
+        <button onclick="handleFileUpload()">Upload Data</button>
+    </div>
+    <div class="input-box">
+        <button class="regenerate-btn" onclick="regenerateRecommendations()">Regenerate Recommendations</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        let uploadedData = null;
+
+        function handleFileUpload() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) {
+                alert('Please upload a valid Excel file');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                uploadedData = workbook;
+                analyzeDataAndRecommend();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function analyzeDataAndRecommend() {
+            if (!uploadedData) return;
+            const sheetNames = uploadedData.SheetNames;
+            const sheet = XLSX.utils.sheet_to_json(uploadedData.Sheets[sheetNames[0]]);
+            const columns = Object.keys(sheet[0]);
+            const message = analyzeColumnsAndSuggest(columns);
+            displayBotMessage(message);
+        }
+
+        function analyzeColumnsAndSuggest(columns) {
+            // Basic analysis logic: suggest chart types based on column types (numeric vs categorical)
+            let suggestions = [];
+
+            columns.forEach(column => {
+                const values = uploadedData.Sheets[uploadedData.SheetNames[0]][column].map(cell => cell.v);
+                const isNumeric = values.every(value => !isNaN(value));
+
+                if (isNumeric) {
+                    suggestions.push(`For the numeric column "${column}", a **bar chart** or **line chart** would work well.`);
+                } else {
+                    suggestions.push(`For the categorical column "${column}", a **pie chart** or **bar chart** would be a good choice.`);
+                }
+            });
+
+            return suggestions.join("\n");
+        }
+
+        function displayBotMessage(message) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('chat-message', 'bot-message');
+            messageElement.textContent = message;
+            chatContainer.appendChild(messageElement);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function regenerateRecommendations() {
+            if (!uploadedData) {
+                displayBotMessage("Please upload your data first.");
+                return;
+            }
+            displayBotMessage("Regenerating chart recommendations...");
+            analyzeDataAndRecommend();
+        }
+    </script>
+</body>
+</html>

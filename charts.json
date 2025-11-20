@@ -1,0 +1,35 @@
+{
+    "kpis": {
+      "Total Sales": "$120,000",
+      "Total Users": "2,340",
+      "Active Regions": "12"
+    },
+    "charts": [
+      {
+        "data": [{
+          "x": ["Jan", "Feb", "Mar"],
+          "y": [100, 200, 300],
+          "type": "bar"
+        }],
+        "layout": {
+          "title": "Monthly Sales"
+        }
+      },
+      {
+        "data": [{
+          "x": ["2023-01-01", "2023-02-01", "2023-03-01"],
+          "y": [400, 450, 480],
+          "type": "line"
+        }],
+        "layout": {
+          "title": "Time Series Trend"
+        }
+      }
+    ],
+    "recommendations": [
+      "Use a line chart for time-based trends",
+      "Use bar chart for category comparisons",
+      "Consider pie chart for proportion analysis"
+    ]
+  }
+  

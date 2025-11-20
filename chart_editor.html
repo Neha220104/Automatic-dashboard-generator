@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chart Editor</title>
+  <style>
+    /* Styling as before */
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h2>Chart Editor</h2>
+      <button onclick="saveChanges()">Save Changes</button>
+    </div>
+
+    <div class="sortable-container" id="sortableCharts"></div>
+
+    <!-- Filters Section -->
+    <div class="filters-container" id="filtersContainer">
+      <h3>Filters</h3>
+      <div id="filtersList"></div>
+      <button onclick="addFilter()">Add Filter</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@2.16.1/plotly.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dragula@3.7.3/dragula.min.js"></script>
+
+  <script>
+    function addFilter() {
+      const filterContainer = document.getElementById('filtersList');
+      const filterDiv = document.createElement('div');
+      filterDiv.innerHTML = `
+        <input type="text" placeholder="Filter Name">
+        <select>
+          <option value="greaterThan">Greater Than</option>
+          <option value="lessThan">Less Than</option>
+          <option value="equals">Equals</option>
+        </select>
+        <input type="number" placeholder="Value">
+      `;
+      filterContainer.appendChild(filterDiv);
+    }
+  </script>
+</body>
+</html>

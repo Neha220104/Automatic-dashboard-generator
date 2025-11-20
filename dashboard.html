@@ -1,0 +1,316 @@
+<!-- Full code with meaningful chart titles -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Dashboard Generator</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f9f9f9;
+      color: #000;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    .dark-theme { background-color: #0b0c10; color: #d1c4e9; }
+    .blue-theme { background-color: #007bff; color: #fff; }
+    .green-theme { background-color: #28a745; color: #fff; }
+    .red-theme { background-color: #dc3545; color: #fff; }
+    .yellow-theme { background-color: #ffc107; color: #000; }
+
+    .header {
+      padding: 20px;
+      background: linear-gradient(to right, #005bea, #00c6fb);
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    .upload-section, .chart-card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      color: black;
+    }
+
+    .kpi {
+      display: flex;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .kpi-card {
+      flex: 1;
+      background-color: #f1f1f1;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      color: black;
+    }
+
+    .charts {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+    }
+
+    button, select {
+      padding: 10px 15px;
+      margin: 5px;
+      border-radius: 5px;
+      border: none;
+      background-color: #005bea;
+      color: white;
+      cursor: pointer;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 300px !important;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: white;
+      max-width: 600px;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: left;
+      color: black;
+    }
+
+    .close-btn {
+      float: right;
+      background: #dc3545;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .chart-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>AI-Powered Dashboard Generator</h2>
+    <div>
+      <select id="themeSelector" onchange="changeTheme()">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="blue">Blue</option>
+        <option value="green">Green</option>
+        <option value="red">Red</option>
+        <option value="yellow">Yellow</option>
+      </select>
+      <button onclick="downloadCharts()">Download as Image</button>
+      <button onclick="showRecommendations()">Chart Recommendations</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="upload-section">
+      <form id="uploadForm" enctype="multipart/form-data">
+        <label>Upload Excel File:</label>
+        <input type="file" name="file" id="fileInput" accept=".xlsx, .xls" required>
+        <button type="submit">Generate Dashboard</button>
+      </form>
+    </div>
+    <div id="sheetSelection"></div>
+    <div class="kpi" id="kpiContainer"></div>
+    <div class="charts" id="chartContainer"></div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="recommendationModal">
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeModal()">X</button>
+      <h3>Chart Recommendations</h3>
+      <div id="recommendationContent"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    let theme = 'light';
+    let workbookData = null;
+
+    const chartColors = {
+      light: ['#FF6384', '#36A2EB', '#FFCE56'],
+      dark: ['#9c27b0', '#7e57c2', '#ce93d8'],
+      blue: ['#005bea', '#00c6fb', '#ffc107'],
+      green: ['#28a745', '#007bff', '#ffc107'],
+      red: ['#dc3545', '#ff9f40', '#ffc107'],
+      yellow: ['#ffc107', '#007bff', '#28a745']
+    };
+
+    function changeTheme() {
+      const themes = ['light', 'dark', 'blue', 'green', 'red', 'yellow'];
+      themes.forEach(t => document.body.classList.remove(`${t}-theme`));
+      theme = document.getElementById('themeSelector').value;
+      document.body.classList.add(`${theme}-theme`);
+    }
+
+    function downloadCharts() {
+      const charts = document.querySelectorAll('canvas');
+      charts.forEach((canvas, i) => {
+        const link = document.createElement('a');
+        link.download = `chart_${i + 1}.png`;
+        link.href = canvas.toDataURL();
+        link.click();
+      });
+    }
+
+    function generateChart(type, key, labels, data) {
+      const container = document.getElementById('chartContainer');
+      const card = document.createElement('div');
+      card.className = 'chart-card';
+
+      const title = document.createElement('div');
+      title.className = 'chart-title';
+      title.innerText = `Insight based on "${key}"`;
+      card.appendChild(title);
+
+      const canvas = document.createElement('canvas');
+      card.appendChild(canvas);
+      container.appendChild(card);
+
+      new Chart(canvas.getContext('2d'), {
+        type: type,
+        data: {
+          labels: labels,
+          datasets: [{
+            label: key,
+            data: data,
+            backgroundColor: chartColors[theme],
+          }]
+        },
+        options: {
+          scales: {
+            x: { ticks: { color: '#333' } },
+            y: { ticks: { color: '#333' } }
+          }
+        }
+      });
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const file = document.getElementById('fileInput').files[0];
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        workbookData = workbook;
+
+        const sheetNames = workbook.SheetNames;
+        const sheetSelect = document.getElementById('sheetSelection');
+        sheetSelect.innerHTML = '<label>Select Sheet:</label><select id="sheetDropdown"></select>';
+        const dropdown = document.getElementById('sheetDropdown');
+        sheetNames.forEach(name => {
+          const option = document.createElement('option');
+          option.value = name;
+          option.text = name;
+          dropdown.appendChild(option);
+        });
+        dropdown.addEventListener('change', () => loadSheet(workbook, dropdown.value));
+        loadSheet(workbook, sheetNames[0]);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function loadSheet(workbook, sheetName) {
+      const sheet = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+      document.getElementById('kpiContainer').innerHTML = '';
+      document.getElementById('chartContainer').innerHTML = '';
+
+      const keys = Object.keys(sheet[0]);
+      keys.forEach(key => {
+        const values = sheet.map(row => row[key]).filter(v => typeof v === 'number');
+        if (values.length) {
+          const card = document.createElement('div');
+          card.className = 'kpi-card';
+          card.innerHTML = `<h4>${key}</h4><p>${(values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)}</p>`;
+          document.getElementById('kpiContainer').appendChild(card);
+        }
+      });
+
+      keys.forEach(key => {
+        const values = sheet.map(row => row[key]);
+        const uniqueValues = [...new Set(values)];
+        if (typeof values[0] === 'number') {
+          generateChart('bar', key, keys, sheet.map(row => row[key]));
+        } else if (typeof values[0] === 'string' && uniqueValues.length < 10) {
+          const counts = uniqueValues.map(val => values.filter(v => v === val).length);
+          generateChart('pie', key, uniqueValues, counts);
+        }
+      });
+    }
+
+    function showRecommendations() {
+      if (!workbookData) {
+        alert("Please upload a file first.");
+        return;
+      }
+
+      const sheetName = document.getElementById("sheetDropdown").value;
+      const sheet = XLSX.utils.sheet_to_json(workbookData.Sheets[sheetName]);
+      const keys = Object.keys(sheet[0]);
+      const container = document.getElementById('recommendationContent');
+      container.innerHTML = '';
+
+      keys.forEach(key => {
+        const values = sheet.map(row => row[key]);
+        const uniqueVals = [...new Set(values)];
+        let suggestion = "";
+
+        if (typeof values[0] === 'number') {
+          suggestion = `📊 <b>${key}</b>: Best visualized as a <strong>Bar</strong> or <strong>Line Chart</strong>.`;
+        } else if (typeof values[0] === 'string' && uniqueVals.length < 10) {
+          suggestion = `🥧 <b>${key}</b>: Best visualized as a <strong>Pie</strong> or <strong>Doughnut Chart</strong>.`;
+        } else {
+          suggestion = `📁 <b>${key}</b>: Can be used as filter/category dimension.`;
+        }
+
+        const div = document.createElement('div');
+        div.innerHTML = suggestion;
+        container.appendChild(div);
+      });
+
+      document.getElementById('recommendationModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('recommendationModal').style.display = 'none';
+    }
+  </script>
+</body>pyth
+</html>
